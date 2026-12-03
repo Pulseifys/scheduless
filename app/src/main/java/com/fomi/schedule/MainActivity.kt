@@ -1,6 +1,7 @@
 package com.fomi.schedule
 
 import android.app.Activity
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -63,10 +64,15 @@ class MainActivity : Activity() {
     }
 
     private fun theme(kind: Int): IntArray = when (kind) {
-        KIND_LESSON -> intArrayOf(Color.parseColor("#3F37C9"), Color.parseColor("#5E7BFF"))
-        KIND_BREAK -> intArrayOf(Color.parseColor("#0B8A6B"), Color.parseColor("#2BD4A0"))
-        KIND_BEFORE -> intArrayOf(Color.parseColor("#2B3445"), Color.parseColor("#4A5C78"))
-        else -> intArrayOf(Color.parseColor("#FF8A3D"), Color.parseColor("#E8457C"))
+        KIND_LESSON -> intArrayOf(Color.parseColor("#14171F"), Color.parseColor("#1D2433"))
+        KIND_BREAK -> intArrayOf(Color.parseColor("#101915"), Color.parseColor("#16261F"))
+        else -> intArrayOf(Color.parseColor("#16181D"), Color.parseColor("#1F232B"))
+    }
+
+    private fun accent(kind: Int): Int = when (kind) {
+        KIND_LESSON -> Color.parseColor("#4C8DFF")
+        KIND_BREAK -> Color.parseColor("#2BD4A0")
+        else -> Color.parseColor("#F2B84B")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -162,6 +168,9 @@ class MainActivity : Activity() {
         val g = GradientDrawable(GradientDrawable.Orientation.TL_BR, c)
         g.cornerRadius = dp(28).toFloat()
         hero.background = g
+        val ac = accent(s.kind)
+        tvLabel.setTextColor(ac)
+        bar.progressTintList = ColorStateList.valueOf(ac)
 
         val ended = s.ended
         if (ended != null) {
@@ -190,11 +199,11 @@ class MainActivity : Activity() {
         val key = selected.toString() + ":" + cur + ":" + s.kind
         if (key != listKey) {
             listKey = key
-            buildList(cur, if (selected == today) s.kind else -1, c)
+            buildList(cur, ac)
         }
     }
 
-    private fun buildList(cur: Int, kind: Int, colors: IntArray) {
+    private fun buildList(cur: Int, accent: Int) {
         list.removeAllViews()
         val lessons = Schedule.week[selected] ?: emptyList()
         for (i in lessons.indices) {
@@ -205,8 +214,8 @@ class MainActivity : Activity() {
             row.gravity = Gravity.CENTER_VERTICAL
             row.setPadding(dp(14), dp(12), dp(14), dp(12))
             if (isCur) {
-                val g = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors)
-                g.cornerRadius = dp(16).toFloat()
+                val g = round(Color.parseColor("#222A3A"), 16)
+                g.setStroke(dp(2), accent)
                 row.background = g
             } else {
                 row.background = round(Color.parseColor("#171A21"), 16)
@@ -214,7 +223,7 @@ class MainActivity : Activity() {
 
             val num = tv((i + 1).toString(), 15f, Color.WHITE, true)
             num.gravity = Gravity.CENTER
-            num.background = round(if (isCur) Color.parseColor("#33FFFFFF") else Color.parseColor("#252A34"), 12)
+            num.background = round(if (isCur) accent else Color.parseColor("#252A34"), 12)
             row.addView(num, LinearLayout.LayoutParams(dp(34), dp(34)))
 
             val col = LinearLayout(this)

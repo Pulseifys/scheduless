@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.content.res.ColorStateList
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -58,6 +59,12 @@ open class ScheduleWidget : AppWidgetProvider() {
         private val W70 = Color.parseColor("#B3FFFFFF")
         private val W60 = Color.parseColor("#99FFFFFF")
         private val W45 = Color.parseColor("#73FFFFFF")
+
+        private fun accent(kind: Int): Int = when (kind) {
+            KIND_LESSON -> Color.parseColor("#4C8DFF")
+            KIND_BREAK -> Color.parseColor("#2BD4A0")
+            else -> Color.parseColor("#F2B84B")
+        }
 
         private val BOX = intArrayOf(R.id.b1, R.id.b2, R.id.b3, R.id.b4, R.id.b5, R.id.b6, R.id.b7, R.id.b8)
         private val NAME = intArrayOf(R.id.n1, R.id.n2, R.id.n3, R.id.n4, R.id.n5, R.id.n6, R.id.n7, R.id.n8)
@@ -168,7 +175,7 @@ open class ScheduleWidget : AppWidgetProvider() {
 
         private fun fmt(min: Int): String = String.format("%02d:%02d", min / 60, min % 60)
 
-        private fun fillRows(v: RemoteViews, s: LessonState, spec: Spec, scale: Float) {
+        private fun fillRows(v: RemoteViews, s: LessonState, spec: Spec, scale: Float, accent: Int) {
             val lessons = s.lessons
             val start = if (spec.fullDay) 0 else s.upNext
             val doneBefore = if (s.cur >= 0) s.cur else s.upNext
@@ -197,7 +204,7 @@ open class ScheduleWidget : AppWidgetProvider() {
                 val sb = SpannableStringBuilder()
                 val num = (i + 1).toString() + "  "
                 sb.append(num)
-                sb.setSpan(ForegroundColorSpan(dim), 0, num.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.setSpan(ForegroundColorSpan(if (isCur) accent else dim), 0, num.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 val a = sb.length
                 sb.append(l.short)
                 sb.setSpan(ForegroundColorSpan(nameColor), a, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -213,7 +220,7 @@ open class ScheduleWidget : AppWidgetProvider() {
                 if (spec.times) {
                     val bell = Schedule.bells[i]
                     v.setTextViewText(TIME[k], fmt(bell.first) + "–" + fmt(bell.second))
-                    v.setTextColor(TIME[k], if (isCur) WHITE else dim)
+                    v.setTextColor(TIME[k], if (isCur) accent else dim)
                     v.setTextViewTextSize(TIME[k], TypedValue.COMPLEX_UNIT_SP, 9f * scale)
                 }
             }
@@ -267,6 +274,7 @@ open class ScheduleWidget : AppWidgetProvider() {
             if (spec.label) {
                 v.setTextViewText(R.id.tvLabel, if (spec.shortLabel) s.labelShort else s.label)
                 v.setTextViewTextSize(R.id.tvLabel, sp, 9.5f * scale)
+                v.setTextColor(R.id.tvLabel, accent(s.kind))
             }
             if (spec.name) {
                 val sb = SpannableStringBuilder()
@@ -287,8 +295,11 @@ open class ScheduleWidget : AppWidgetProvider() {
             if (spec.bar) {
                 val frac = (s.remaining.toFloat() / s.total.toFloat()).coerceIn(0f, 1f)
                 v.setProgressBar(R.id.pb, 1000, (frac * 1000).toInt(), false)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    v.setProgressTintList(R.id.pb, ColorStateList.valueOf(accent(s.kind)))
+                }
             }
-            if (spec.rows > 0) fillRows(v, s, spec, scale)
+            if (spec.rows > 0) fillRows(v, s, spec, scale, accent(s.kind))
             return v
         }
     }
