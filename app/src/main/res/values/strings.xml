@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Расписание</string>
+    <string name="widget_desc">Расписание уроков и таймер до конца урока или перемены</string>
+</resources>
