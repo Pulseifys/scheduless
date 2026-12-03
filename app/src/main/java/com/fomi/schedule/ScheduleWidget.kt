@@ -14,6 +14,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -41,6 +42,12 @@ open class ScheduleWidget : AppWidgetProvider() {
         updateAll(context)
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle
+    ) {
+        updateAll(context)
+    }
+
     override fun onDisabled(context: Context) {
         updateAll(context)
     }
@@ -61,24 +68,54 @@ open class ScheduleWidget : AppWidgetProvider() {
             "", "ВОСКРЕСЕНЬЕ", "ПОНЕДЕЛЬНИК", "ВТОРНИК", "СРЕДА", "ЧЕТВЕРГ", "ПЯТНИЦА", "СУББОТА"
         )
 
-        /** Что есть в каждом размере: день, блок «Далее», число строк списка, короткий статус. */
+        /** Что есть в раскладке: день, статус, название, блок «Далее», число строк списка, время в списке. */
         private class Spec(
-            val cls: Class<*>,
             val layout: Int,
             val day: Boolean,
+            val status: Boolean,
+            val name: Boolean,
             val next: Boolean,
             val rows: Int,
+            val times: Boolean,
             val shortStatus: Boolean
         )
 
-        private val SPECS = listOf(
-            Spec(ScheduleWidget::class.java, R.layout.widget, true, true, 8, false),
-            Spec(Widget2x1::class.java, R.layout.widget_2x1, false, false, 0, true),
-            Spec(Widget4x1::class.java, R.layout.widget_4x1, false, true, 0, true),
-            Spec(Widget2x2::class.java, R.layout.widget_2x2, true, true, 0, true),
-            Spec(Widget4x2::class.java, R.layout.widget_4x2, true, true, 4, false),
-            Spec(Widget3x3::class.java, R.layout.widget_3x3, true, true, 5, false),
-            Spec(Widget4x4::class.java, R.layout.widget_4x4, true, true, 8, false)
+        private val L1X1 = Spec(R.layout.widget_1x1, false, false, false, false, 0, false, true)
+        private val L2X1 = Spec(R.layout.widget_2x1, false, true, true, false, 0, false, true)
+        private val L4X1 = Spec(R.layout.widget_4x1, false, true, true, true, 0, false, true)
+        private val L2X2 = Spec(R.layout.widget_2x2, true, true, true, true, 0, false, true)
+        private val L4X2 = Spec(R.layout.widget_4x2, true, true, true, true, 4, true, false)
+        private val L2X3 = Spec(R.layout.widget_2x3, true, true, true, true, 3, false, true)
+        private val L2X4 = Spec(R.layout.widget_2x4, true, true, true, true, 6, false, true)
+        private val L3X3 = Spec(R.layout.widget_3x3, true, true, true, true, 5, true, false)
+        private val L4X3 = Spec(R.layout.widget, true, true, true, true, 8, true, false)
+        private val L4X4 = Spec(R.layout.widget_4x4, true, true, true, true, 8, true, false)
+
+        /** Подбирает раскладку по реальному размеру виджета в клетках. */
+        private fun pick(wc: Int, hc: Int): Spec {
+            if (wc <= 1) return L1X1
+            if (hc <= 1) return if (wc <= 2) L2X1 else L4X1
+            if (hc == 2) return if (wc <= 2) L2X2 else L4X2
+            if (hc == 3) {
+                if (wc <= 2) return L2X3
+                return if (wc == 3) L3X3 else L4X3
+            }
+            return if (wc <= 2) L2X4 else L4X4
+        }
+
+        private fun cells(dp: Int): Int = Math.round((dp + 30) / 70f).coerceAtLeast(1)
+
+        private class Prov(val cls: Class<*>, val wc: Int, val hc: Int)
+
+        private val PROVS = listOf(
+            Prov(Widget1x1::class.java, 1, 1), Prov(Widget1x2::class.java, 1, 2),
+            Prov(Widget1x3::class.java, 1, 3), Prov(Widget1x4::class.java, 1, 4),
+            Prov(Widget2x1::class.java, 2, 1), Prov(Widget2x2::class.java, 2, 2),
+            Prov(Widget2x3::class.java, 2, 3), Prov(Widget2x4::class.java, 2, 4),
+            Prov(Widget3x1::class.java, 3, 1), Prov(Widget3x2::class.java, 3, 2),
+            Prov(Widget3x3::class.java, 3, 3), Prov(Widget3x4::class.java, 3, 4),
+            Prov(Widget4x1::class.java, 4, 1), Prov(Widget4x2::class.java, 4, 2),
+            Prov(ScheduleWidget::class.java, 4, 3), Prov(Widget4x4::class.java, 4, 4)
         )
 
         private class State(
@@ -106,12 +143,19 @@ open class ScheduleWidget : AppWidgetProvider() {
         fun updateAll(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
             var state: State? = null
-            for (spec in SPECS) {
-                val ids = mgr.getAppWidgetIds(ComponentName(context, spec.cls))
-                if (ids.isEmpty()) continue
-                val s = state ?: compute()
-                state = s
-                mgr.updateAppWidget(ids, bind(context, spec, s))
+            for (p in PROVS) {
+                val ids = mgr.getAppWidgetIds(ComponentName(context, p.cls))
+                for (id in ids) {
+                    val s = state ?: compute()
+                    state = s
+                    val o = mgr.getAppWidgetOptions(id)
+                    val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+                    var h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+                    if (h <= 0) h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+                    val wc = if (w > 0) cells(w) else p.wc
+                    val hc = if (h > 0) cells(h) else p.hc
+                    mgr.updateAppWidget(id, bind(context, pick(wc, hc), s))
+                }
             }
             val done = state
             if (done == null) {
@@ -159,7 +203,7 @@ open class ScheduleWidget : AppWidgetProvider() {
             return bmp
         }
 
-        private fun fillRows(v: RemoteViews, lessons: List<Lesson>, cur: Int, rows: Int, start: Int) {
+        private fun fillRows(v: RemoteViews, lessons: List<Lesson>, cur: Int, rows: Int, start: Int, times: Boolean) {
             for (k in 0 until rows) {
                 val i = start + k
                 if (i >= lessons.size) {
@@ -191,9 +235,11 @@ open class ScheduleWidget : AppWidgetProvider() {
                 }
                 v.setTextViewText(NAME[k], sb)
 
-                val b = Schedule.bells[i]
-                v.setTextViewText(TIME[k], fmt(b.first) + "–" + fmt(b.second))
-                v.setTextColor(TIME[k], if (isCur) BLUE else GRAY)
+                if (times) {
+                    val b = Schedule.bells[i]
+                    v.setTextViewText(TIME[k], fmt(b.first) + "–" + fmt(b.second))
+                    v.setTextColor(TIME[k], if (isCur) BLUE else GRAY)
+                }
             }
         }
 
@@ -304,8 +350,8 @@ open class ScheduleWidget : AppWidgetProvider() {
             v.setViewVisibility(R.id.tvEnd, View.GONE)
 
             if (spec.day) v.setTextViewText(R.id.tvDay, s.dayLine)
-            v.setTextViewText(R.id.tvStatus, if (spec.shortStatus) s.statusShort else s.status)
-            v.setTextViewText(R.id.tvName, s.big)
+            if (spec.status) v.setTextViewText(R.id.tvStatus, if (spec.shortStatus) s.statusShort else s.status)
+            if (spec.name) v.setTextViewText(R.id.tvName, s.big)
             if (spec.next) v.setTextViewText(R.id.tvNext, s.nextText)
 
             v.setImageViewBitmap(
@@ -336,7 +382,7 @@ open class ScheduleWidget : AppWidgetProvider() {
 
             if (spec.rows > 0) {
                 val start = s.anchor.coerceAtMost(s.lessons.size - spec.rows).coerceAtLeast(0)
-                fillRows(v, s.lessons, s.cur, spec.rows, start)
+                fillRows(v, s.lessons, s.cur, spec.rows, start, spec.times)
             }
             return v
         }
@@ -349,3 +395,12 @@ class Widget2x2 : ScheduleWidget()
 class Widget4x2 : ScheduleWidget()
 class Widget3x3 : ScheduleWidget()
 class Widget4x4 : ScheduleWidget()
+class Widget1x1 : ScheduleWidget()
+class Widget1x2 : ScheduleWidget()
+class Widget1x3 : ScheduleWidget()
+class Widget1x4 : ScheduleWidget()
+class Widget2x3 : ScheduleWidget()
+class Widget2x4 : ScheduleWidget()
+class Widget3x1 : ScheduleWidget()
+class Widget3x2 : ScheduleWidget()
+class Widget3x4 : ScheduleWidget()
