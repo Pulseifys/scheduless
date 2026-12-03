@@ -16,6 +16,7 @@ import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.TypedValue
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -77,19 +78,23 @@ open class ScheduleWidget : AppWidgetProvider() {
             val next: Boolean,
             val rows: Int,
             val times: Boolean,
-            val shortStatus: Boolean
+            val shortStatus: Boolean,
+            val ring: Int,
+            val dw: Int,
+            val dh: Int,
+            val nameH: Int
         )
 
-        private val L1X1 = Spec(R.layout.widget_1x1, false, false, false, false, 0, false, true)
-        private val L2X1 = Spec(R.layout.widget_2x1, false, true, true, false, 0, false, true)
-        private val L4X1 = Spec(R.layout.widget_4x1, false, true, true, true, 0, false, true)
-        private val L2X2 = Spec(R.layout.widget_2x2, true, true, true, true, 0, false, true)
-        private val L4X2 = Spec(R.layout.widget_4x2, true, true, true, true, 4, true, false)
-        private val L2X3 = Spec(R.layout.widget_2x3, true, true, true, true, 3, false, true)
-        private val L2X4 = Spec(R.layout.widget_2x4, true, true, true, true, 6, false, true)
-        private val L3X3 = Spec(R.layout.widget_3x3, true, true, true, true, 5, true, false)
-        private val L4X3 = Spec(R.layout.widget, true, true, true, true, 8, true, false)
-        private val L4X4 = Spec(R.layout.widget_4x4, true, true, true, true, 8, true, false)
+        private val L1X1 = Spec(R.layout.widget_1x1, false, false, false, false, 0, false, true, 40, 40, 40, 0)
+        private val L2X1 = Spec(R.layout.widget_2x1, false, true, true, false, 0, false, true, 38, 110, 40, 0)
+        private val L4X1 = Spec(R.layout.widget_4x1, false, true, true, true, 0, false, true, 38, 250, 40, 0)
+        private val L2X2 = Spec(R.layout.widget_2x2, true, true, true, true, 0, false, true, 42, 110, 110, 0)
+        private val L4X2 = Spec(R.layout.widget_4x2, true, true, true, true, 4, true, false, 40, 250, 110, 0)
+        private val L2X3 = Spec(R.layout.widget_2x3, true, true, true, true, 3, false, true, 40, 110, 180, 0)
+        private val L2X4 = Spec(R.layout.widget_2x4, true, true, true, true, 6, false, true, 40, 110, 250, 0)
+        private val L3X3 = Spec(R.layout.widget_3x3, true, true, true, true, 5, true, false, 46, 180, 180, 32)
+        private val L4X3 = Spec(R.layout.widget, true, true, true, true, 8, true, false, 52, 250, 180, 0)
+        private val L4X4 = Spec(R.layout.widget_4x4, true, true, true, true, 8, true, false, 56, 250, 250, 44)
 
         /** Подбирает раскладку по реальному размеру виджета в клетках. */
         private fun pick(wc: Int, hc: Int): Spec {
@@ -154,7 +159,7 @@ open class ScheduleWidget : AppWidgetProvider() {
                     if (h <= 0) h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
                     val wc = if (w > 0) cells(w) else p.wc
                     val hc = if (h > 0) cells(h) else p.hc
-                    mgr.updateAppWidget(id, bind(context, pick(wc, hc), s))
+                    mgr.updateAppWidget(id, bind(context, pick(wc, hc), s, w, h))
                 }
             }
             val done = state
@@ -186,10 +191,10 @@ open class ScheduleWidget : AppWidgetProvider() {
         private fun fmt(min: Int): String = String.format("%02d:%02d", min / 60, min % 60)
 
         private fun ringBitmap(frac: Float): Bitmap {
-            val size = 160
+            val size = 320
             val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
-            val stroke = 14f
+            val stroke = 28f
             val p = Paint(Paint.ANTI_ALIAS_FLAG)
             p.style = Paint.Style.STROKE
             p.strokeWidth = stroke
@@ -203,7 +208,7 @@ open class ScheduleWidget : AppWidgetProvider() {
             return bmp
         }
 
-        private fun fillRows(v: RemoteViews, lessons: List<Lesson>, cur: Int, rows: Int, start: Int, times: Boolean) {
+        private fun fillRows(v: RemoteViews, lessons: List<Lesson>, cur: Int, rows: Int, start: Int, times: Boolean, scale: Float) {
             for (k in 0 until rows) {
                 val i = start + k
                 if (i >= lessons.size) {
@@ -213,6 +218,7 @@ open class ScheduleWidget : AppWidgetProvider() {
                 val l = lessons[i]
                 val isCur = i == cur
                 v.setViewVisibility(BOX[k], View.VISIBLE)
+                v.setTextViewTextSize(NAME[k], TypedValue.COMPLEX_UNIT_SP, 11f * scale)
 
                 val sb = SpannableStringBuilder()
                 val num = (i + 1).toString() + ". "
@@ -239,6 +245,7 @@ open class ScheduleWidget : AppWidgetProvider() {
                     val b = Schedule.bells[i]
                     v.setTextViewText(TIME[k], fmt(b.first) + "–" + fmt(b.second))
                     v.setTextColor(TIME[k], if (isCur) BLUE else GRAY)
+                    v.setTextViewTextSize(TIME[k], TypedValue.COMPLEX_UNIT_SP, 9f * scale)
                 }
             }
         }
@@ -336,7 +343,7 @@ open class ScheduleWidget : AppWidgetProvider() {
             )
         }
 
-        private fun bind(context: Context, spec: Spec, s: State): RemoteViews {
+        private fun bind(context: Context, spec: Spec, s: State, w: Int, h: Int): RemoteViews {
             val v = RemoteViews(context.packageName, spec.layout)
 
             val ended = s.ended
@@ -353,6 +360,27 @@ open class ScheduleWidget : AppWidgetProvider() {
             if (spec.status) v.setTextViewText(R.id.tvStatus, if (spec.shortStatus) s.statusShort else s.status)
             if (spec.name) v.setTextViewText(R.id.tvName, s.big)
             if (spec.next) v.setTextViewText(R.id.tvNext, s.nextText)
+
+            // Масштаб от реального размера виджета на экране
+            val scale = if (w > 0 && h > 0)
+                minOf(w.toFloat() / spec.dw, h.toFloat() / spec.dh).coerceIn(0.85f, 2.6f) else 1f
+            fun sz(id: Int, sp: Float) = v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * scale)
+            if (spec.day) sz(R.id.tvDay, 10.5f)
+            if (spec.status) sz(R.id.tvStatus, 10.5f)
+            if (spec.next) {
+                sz(R.id.tvNext, 12.5f)
+                sz(R.id.tvLbl, 10f)
+            }
+            sz(R.id.tvMin, spec.ring * 0.36f)
+            sz(R.id.chrono, spec.ring * 0.27f)
+            sz(R.id.tvCap, spec.ring * 0.17f)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                v.setViewLayoutWidth(R.id.ringBox, spec.ring * scale, TypedValue.COMPLEX_UNIT_DIP)
+                v.setViewLayoutHeight(R.id.ringBox, spec.ring * scale, TypedValue.COMPLEX_UNIT_DIP)
+                if (spec.nameH > 0) {
+                    v.setViewLayoutHeight(R.id.tvName, spec.nameH * scale, TypedValue.COMPLEX_UNIT_DIP)
+                }
+            }
 
             v.setImageViewBitmap(
                 R.id.ring,
@@ -382,7 +410,7 @@ open class ScheduleWidget : AppWidgetProvider() {
 
             if (spec.rows > 0) {
                 val start = s.anchor.coerceAtMost(s.lessons.size - spec.rows).coerceAtLeast(0)
-                fillRows(v, s.lessons, s.cur, spec.rows, start, spec.times)
+                fillRows(v, s.lessons, s.cur, spec.rows, start, spec.times, scale)
             }
             return v
         }

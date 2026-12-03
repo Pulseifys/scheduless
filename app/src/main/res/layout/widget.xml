@@ -45,7 +45,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:autoSizeMaxTextSize="24sp"
+                android:autoSizeMaxTextSize="60sp"
                 android:autoSizeMinTextSize="12sp"
                 android:autoSizeStepGranularity="1sp"
                 android:autoSizeTextType="uniform"
@@ -60,9 +60,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <FrameLayout
-                    android:layout_width="52dp"
-                    android:layout_height="52dp">
+                <FrameLayout android:id="@+id/ringBox" android:layout_width="52dp" android:layout_height="52dp">
 
                     <ImageView
                         android:id="@+id/ring"
@@ -109,8 +107,7 @@
                     android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <TextView android:id="@+id/tvLbl" android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Далее:"
                         android:textColor="#99FFFFFF"
