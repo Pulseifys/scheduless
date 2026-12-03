@@ -83,7 +83,7 @@ open class ScheduleWidget : AppWidgetProvider() {
             val sub: Boolean = false,
             val bar: Boolean = true,
             val rows: Int = 0,
-            val times: Boolean = false,
+            val times: Int = 0,
             val fullDay: Boolean = false,
             val shortLabel: Boolean = false
         )
@@ -92,12 +92,12 @@ open class ScheduleWidget : AppWidgetProvider() {
         private val L2X1 = Spec(R.layout.widget_2x1, 24, 110, 40, nameShort = true, nameSp = 12f, bar = false, shortLabel = true)
         private val L4X1 = Spec(R.layout.widget_4x1, 24, 250, 40, nameShort = true, nameSp = 13f, sub = true, bar = false, shortLabel = true)
         private val L2X2 = Spec(R.layout.widget_2x2, 32, 110, 110, nameShort = true, nameSp = 13f, shortLabel = true)
-        private val L4X2 = Spec(R.layout.widget_4x2, 30, 250, 110, nameSp = 13f, rows = 3, times = true)
+        private val L4X2 = Spec(R.layout.widget_4x2, 30, 250, 110, nameSp = 13f, rows = 3, times = 1)
         private val L2X3 = Spec(R.layout.widget_2x3, 34, 110, 180, nameSp = 14f, sub = true, rows = 3, shortLabel = true)
         private val L2X4 = Spec(R.layout.widget_2x4, 36, 110, 250, nameSp = 14f, sub = true, rows = 6, shortLabel = true)
-        private val L3X3 = Spec(R.layout.widget_3x3, 36, 180, 180, nameSp = 13f, sub = true, rows = 3, times = true)
-        private val L4X3 = Spec(R.layout.widget, 40, 250, 180, nameSp = 15f, sub = true, rows = 8, times = true, fullDay = true)
-        private val L4X4 = Spec(R.layout.widget_4x4, 40, 250, 250, nameSp = 14f, sub = true, rows = 8, times = true, fullDay = true)
+        private val L3X3 = Spec(R.layout.widget_3x3, 36, 180, 180, nameSp = 13f, sub = true, rows = 3, times = 1)
+        private val L4X3 = Spec(R.layout.widget, 38, 250, 180, nameSp = 13f, sub = true, rows = 8, times = 1, fullDay = true)
+        private val L4X4 = Spec(R.layout.widget_4x4, 40, 250, 250, nameSp = 14f, sub = true, rows = 8, times = 2, fullDay = true)
 
         /** Подбирает раскладку по реальному размеру виджета в клетках. */
         private fun pick(wc: Int, hc: Int): Spec {
@@ -217,9 +217,9 @@ open class ScheduleWidget : AppWidgetProvider() {
                 v.setTextViewText(NAME[k], sb)
                 v.setTextViewTextSize(NAME[k], TypedValue.COMPLEX_UNIT_SP, 11f * scale)
 
-                if (spec.times) {
+                if (spec.times > 0) {
                     val bell = Schedule.bells[i]
-                    v.setTextViewText(TIME[k], fmt(bell.first) + "–" + fmt(bell.second))
+                    v.setTextViewText(TIME[k], if (spec.times == 1) fmt(bell.first) else fmt(bell.first) + "–" + fmt(bell.second))
                     v.setTextColor(TIME[k], if (isCur) accent else dim)
                     v.setTextViewTextSize(TIME[k], TypedValue.COMPLEX_UNIT_SP, 9f * scale)
                 }
@@ -273,7 +273,7 @@ open class ScheduleWidget : AppWidgetProvider() {
 
             if (spec.label) {
                 v.setTextViewText(R.id.tvLabel, if (spec.shortLabel) s.labelShort else s.label)
-                v.setTextViewTextSize(R.id.tvLabel, sp, 9.5f * scale)
+                v.setTextViewTextSize(R.id.tvLabel, sp, 9f * scale)
                 v.setTextColor(R.id.tvLabel, accent(s.kind))
             }
             if (spec.name) {
