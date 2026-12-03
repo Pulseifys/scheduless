@@ -303,7 +303,7 @@ open class ScheduleWidget : AppWidgetProvider() {
             if (spec.rows > 0) fillRows(v, s, spec, scale, accent(s.kind))
             if (spec.dayBar) {
                 v.setImageViewBitmap(R.id.dayBar, DayBar.draw(s.lessons, s.msOfDay, 330, 30, accent(s.kind)))
-                v.setTextViewText(R.id.tvDayLeft, "До конца уроков " + Status.durationText(s.dayLeft))
+                v.setTextViewText(R.id.tvDayLeft, "До конца: " + Status.durationText(s.dayLeft))
                 v.setTextViewTextSize(R.id.tvDayLeft, sp, 9f * scale)
             }
             return v
