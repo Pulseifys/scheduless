@@ -11,6 +11,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -37,6 +38,10 @@ class MainActivity : Activity() {
     private lateinit var bar: ProgressBar
     private lateinit var chips: LinearLayout
     private lateinit var list: LinearLayout
+    private lateinit var dayBarView: ImageView
+    private lateinit var tiles: LinearLayout
+    private lateinit var tvTile1: TextView
+    private lateinit var tvTile2: TextView
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -119,6 +124,25 @@ class MainActivity : Activity() {
         hero.addView(bar, barLp)
         root.addView(hero, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
+        // Полоска всего дня и счётчики
+        dayBarView = ImageView(this)
+        dayBarView.scaleType = ImageView.ScaleType.FIT_XY
+        val dbLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(12))
+        dbLp.topMargin = dp(16)
+        root.addView(dayBarView, dbLp)
+
+        tvTile1 = tv("", 20f, Color.WHITE, true)
+        tvTile2 = tv("", 20f, Color.WHITE, true)
+        tiles = LinearLayout(this)
+        tiles.orientation = LinearLayout.HORIZONTAL
+        val t1 = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        t1.marginEnd = dp(8)
+        tiles.addView(tile("ОСТАЛОСЬ УРОКОВ", tvTile1), t1)
+        tiles.addView(tile("ДО КОНЦА УРОКОВ", tvTile2), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val tilesLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        tilesLp.topMargin = dp(10)
+        root.addView(tiles, tilesLp)
+
         // Дни недели
         chips = LinearLayout(this)
         chips.orientation = LinearLayout.HORIZONTAL
@@ -140,6 +164,16 @@ class MainActivity : Activity() {
         root.addView(hint, hintLp)
 
         setContentView(scroll)
+    }
+
+    private fun tile(caption: String, value: TextView): LinearLayout {
+        val t = LinearLayout(this)
+        t.orientation = LinearLayout.VERTICAL
+        t.setPadding(dp(14), dp(12), dp(14), dp(12))
+        t.background = round(Color.parseColor("#171A21"), 16)
+        t.addView(tv(caption, 10f, Color.parseColor("#8A93A3"), true))
+        t.addView(value)
+        return t
     }
 
     private fun buildChips() {
@@ -192,6 +226,17 @@ class MainActivity : Activity() {
             tvName.text = if (s.cab.isNotEmpty()) s.name + " · каб. " + s.cab else s.name
             tvSub.text = s.sub
             bar.progress = ((s.remaining.toFloat() / s.total.toFloat()).coerceIn(0f, 1f) * 1000).toInt()
+        }
+
+        if (s.ended == null) {
+            dayBarView.visibility = View.VISIBLE
+            tiles.visibility = View.VISIBLE
+            dayBarView.setImageBitmap(DayBar.draw(s.lessons, s.msOfDay, 900, 36, ac))
+            tvTile1.text = Status.lessonsLeft(s).toString()
+            tvTile2.text = Status.durationText(s.dayLeft)
+        } else {
+            dayBarView.visibility = View.GONE
+            tiles.visibility = View.GONE
         }
 
         val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)

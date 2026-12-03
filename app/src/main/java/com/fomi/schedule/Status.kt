@@ -22,13 +22,27 @@ class LessonState(
     val cur: Int = -1,
     val upNext: Int = 0,
     val lessons: List<Lesson> = emptyList(),
-    val nextUpdate: Long = 0L
+    val nextUpdate: Long = 0L,
+    val dayLeft: Long = 0L,
+    val msOfDay: Long = 0L
 )
 
 object Status {
     const val MIN = 60_000L
 
     fun lessonText(l: Lesson): String = if (l.cab.isEmpty()) l.short else l.short + " · " + l.cab
+
+    /** «1 ч 52 мин» / «37 мин» */
+    fun durationText(ms: Long): String {
+        val m = (ms + MIN - 1) / MIN
+        val h = m / 60
+        val r = m % 60
+        return if (h > 0) h.toString() + " ч " + r + " мин" else r.toString() + " мин"
+    }
+
+    /** Сколько уроков ещё осталось (текущий считается). */
+    fun lessonsLeft(s: LessonState): Int =
+        if (s.cur >= 0) s.lessons.size - s.cur else s.lessons.size - s.upNext
 
     fun heroValue(remaining: Long): String {
         if (remaining < MIN) return ((remaining + 999) / 1000).toString()
@@ -78,7 +92,7 @@ object Status {
             }
             return LessonState(
                 KIND_BEFORE, null, "ДО НАЧАЛА УРОКОВ", "ДО УРОКОВ", "Скоро уроки", "Скоро уроки", "",
-                "Далее: " + lessonText(lessons[0]), remaining, 60 * MIN, -1, 0, lessons, nextUpdate
+                "Далее: " + lessonText(lessons[0]), remaining, 60 * MIN, -1, 0, lessons, nextUpdate, en(n - 1) - ms, ms
             )
         }
 
@@ -101,12 +115,12 @@ object Status {
             val sub = if (idx + 1 < n) "Далее: " + lessonText(lessons[idx + 1]) else "Далее: домой!"
             return LessonState(
                 KIND_LESSON, null, "ДО КОНЦА УРОКА", "ДО КОНЦА", l.full, l.short, l.cab, sub,
-                en(idx) - ms, en(idx) - st(idx), idx, idx + 1, lessons, nextMinute
+                en(idx) - ms, en(idx) - st(idx), idx, idx + 1, lessons, nextMinute, en(n - 1) - ms, ms
             )
         }
         return LessonState(
             KIND_BREAK, null, "ДО КОНЦА ПЕРЕМЕНЫ", "ПЕРЕМЕНА", "Перемена", "Перемена", "",
-            "Далее: " + lessonText(lessons[idx + 1]), st(idx + 1) - ms, st(idx + 1) - en(idx), -1, idx + 1, lessons, nextMinute
+            "Далее: " + lessonText(lessons[idx + 1]), st(idx + 1) - ms, st(idx + 1) - en(idx), -1, idx + 1, lessons, nextMinute, en(n - 1) - ms, ms
         )
     }
 }

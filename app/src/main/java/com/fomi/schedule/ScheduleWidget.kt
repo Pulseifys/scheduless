@@ -85,7 +85,8 @@ open class ScheduleWidget : AppWidgetProvider() {
             val rows: Int = 0,
             val times: Int = 0,
             val fullDay: Boolean = false,
-            val shortLabel: Boolean = false
+            val shortLabel: Boolean = false,
+            val dayBar: Boolean = false
         )
 
         private val L1X1 = Spec(R.layout.widget_1x1, 26, 40, 40, label = false, name = false, bar = false)
@@ -96,7 +97,7 @@ open class ScheduleWidget : AppWidgetProvider() {
         private val L2X3 = Spec(R.layout.widget_2x3, 34, 110, 180, nameSp = 14f, sub = true, rows = 3, shortLabel = true)
         private val L2X4 = Spec(R.layout.widget_2x4, 36, 110, 250, nameSp = 14f, sub = true, rows = 6, shortLabel = true)
         private val L3X3 = Spec(R.layout.widget_3x3, 36, 180, 180, nameSp = 13f, sub = true, rows = 3, times = 1)
-        private val L4X3 = Spec(R.layout.widget, 38, 250, 180, nameSp = 13f, sub = true, rows = 8, times = 1, fullDay = true)
+        private val L4X3 = Spec(R.layout.widget, 36, 250, 180, nameSp = 13f, sub = true, rows = 8, times = 1, fullDay = true, dayBar = true)
         private val L4X4 = Spec(R.layout.widget_4x4, 40, 250, 250, nameSp = 14f, sub = true, rows = 8, times = 2, fullDay = true)
 
         /** Подбирает раскладку по реальному размеру виджета в клетках. */
@@ -300,6 +301,11 @@ open class ScheduleWidget : AppWidgetProvider() {
                 }
             }
             if (spec.rows > 0) fillRows(v, s, spec, scale, accent(s.kind))
+            if (spec.dayBar) {
+                v.setImageViewBitmap(R.id.dayBar, DayBar.draw(s.lessons, s.msOfDay, 330, 30, accent(s.kind)))
+                v.setTextViewText(R.id.tvDayLeft, "До конца уроков " + Status.durationText(s.dayLeft))
+                v.setTextViewTextSize(R.id.tvDayLeft, sp, 9f * scale)
+            }
             return v
         }
     }
