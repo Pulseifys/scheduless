@@ -7,25 +7,21 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.util.TypedValue
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
-import java.util.Calendar
 
-/** Основной виджет 4×3. Остальные размеры — наследники, вся логика общая. */
+/** Виджет 4×3. Остальные размеры — наследники, вся логика общая. */
 open class ScheduleWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -57,44 +53,44 @@ open class ScheduleWidget : AppWidgetProvider() {
         const val ACTION_TICK = "com.fomi.schedule.TICK"
         private const val MIN = 60_000L
 
-        private val BLUE = Color.parseColor("#4C8DFF")
         private val WHITE = Color.WHITE
-        private val GRAY = Color.parseColor("#99FFFFFF")
+        private val W85 = Color.parseColor("#E6FFFFFF")
+        private val W70 = Color.parseColor("#B3FFFFFF")
+        private val W60 = Color.parseColor("#99FFFFFF")
+        private val W45 = Color.parseColor("#73FFFFFF")
 
         private val BOX = intArrayOf(R.id.b1, R.id.b2, R.id.b3, R.id.b4, R.id.b5, R.id.b6, R.id.b7, R.id.b8)
         private val NAME = intArrayOf(R.id.n1, R.id.n2, R.id.n3, R.id.n4, R.id.n5, R.id.n6, R.id.n7, R.id.n8)
         private val TIME = intArrayOf(R.id.t1, R.id.t2, R.id.t3, R.id.t4, R.id.t5, R.id.t6, R.id.t7, R.id.t8)
 
-        private val DAYS = arrayOf(
-            "", "ВОСКРЕСЕНЬЕ", "ПОНЕДЕЛЬНИК", "ВТОРНИК", "СРЕДА", "ЧЕТВЕРГ", "ПЯТНИЦА", "СУББОТА"
-        )
-
-        /** Что есть в раскладке: день, статус, название, блок «Далее», число строк списка, время в списке. */
+        /** Что есть в раскладке и какие базовые размеры шрифтов (в sp при расчётном размере dw×dh dp). */
         private class Spec(
             val layout: Int,
-            val day: Boolean,
-            val status: Boolean,
-            val name: Boolean,
-            val next: Boolean,
-            val rows: Int,
-            val times: Boolean,
-            val shortStatus: Boolean,
-            val ring: Int,
+            val hero: Int,
             val dw: Int,
             val dh: Int,
-            val nameH: Int
+            val label: Boolean = true,
+            val name: Boolean = true,
+            val nameShort: Boolean = false,
+            val nameSp: Float = 13f,
+            val sub: Boolean = false,
+            val bar: Boolean = true,
+            val rows: Int = 0,
+            val times: Boolean = false,
+            val fullDay: Boolean = false,
+            val shortLabel: Boolean = false
         )
 
-        private val L1X1 = Spec(R.layout.widget_1x1, false, false, false, false, 0, false, true, 40, 40, 40, 0)
-        private val L2X1 = Spec(R.layout.widget_2x1, false, true, true, false, 0, false, true, 38, 110, 40, 0)
-        private val L4X1 = Spec(R.layout.widget_4x1, false, true, true, true, 0, false, true, 38, 250, 40, 0)
-        private val L2X2 = Spec(R.layout.widget_2x2, true, true, true, true, 0, false, true, 42, 110, 110, 0)
-        private val L4X2 = Spec(R.layout.widget_4x2, true, true, true, true, 4, true, false, 40, 250, 110, 0)
-        private val L2X3 = Spec(R.layout.widget_2x3, true, true, true, true, 3, false, true, 40, 110, 180, 0)
-        private val L2X4 = Spec(R.layout.widget_2x4, true, true, true, true, 6, false, true, 40, 110, 250, 0)
-        private val L3X3 = Spec(R.layout.widget_3x3, true, true, true, true, 5, true, false, 46, 180, 180, 32)
-        private val L4X3 = Spec(R.layout.widget, true, true, true, true, 8, true, false, 52, 250, 180, 0)
-        private val L4X4 = Spec(R.layout.widget_4x4, true, true, true, true, 8, true, false, 56, 250, 250, 44)
+        private val L1X1 = Spec(R.layout.widget_1x1, 26, 40, 40, label = false, name = false, bar = false)
+        private val L2X1 = Spec(R.layout.widget_2x1, 24, 110, 40, nameShort = true, nameSp = 12f, bar = false, shortLabel = true)
+        private val L4X1 = Spec(R.layout.widget_4x1, 24, 250, 40, nameShort = true, nameSp = 13f, sub = true, bar = false, shortLabel = true)
+        private val L2X2 = Spec(R.layout.widget_2x2, 32, 110, 110, nameShort = true, nameSp = 13f, shortLabel = true)
+        private val L4X2 = Spec(R.layout.widget_4x2, 30, 250, 110, nameSp = 13f, rows = 3, times = true)
+        private val L2X3 = Spec(R.layout.widget_2x3, 34, 110, 180, nameSp = 14f, sub = true, rows = 3, shortLabel = true)
+        private val L2X4 = Spec(R.layout.widget_2x4, 36, 110, 250, nameSp = 14f, sub = true, rows = 6, shortLabel = true)
+        private val L3X3 = Spec(R.layout.widget_3x3, 36, 180, 180, nameSp = 13f, sub = true, rows = 3, times = true)
+        private val L4X3 = Spec(R.layout.widget, 40, 250, 180, nameSp = 15f, sub = true, rows = 8, times = true, fullDay = true)
+        private val L4X4 = Spec(R.layout.widget_4x4, 40, 250, 250, nameSp = 14f, sub = true, rows = 8, times = true, fullDay = true)
 
         /** Подбирает раскладку по реальному размеру виджета в клетках. */
         private fun pick(wc: Int, hc: Int): Spec {
@@ -123,21 +119,6 @@ open class ScheduleWidget : AppWidgetProvider() {
             Prov(ScheduleWidget::class.java, 4, 3), Prov(Widget4x4::class.java, 4, 4)
         )
 
-        private class State(
-            val ended: String? = null,
-            val dayLine: String = "",
-            val status: String = "",
-            val statusShort: String = "",
-            val big: String = "",
-            val nextText: String = "",
-            val remaining: Long = 0L,
-            val total: Long = 1L,
-            val cur: Int = -1,
-            val anchor: Int = 0,
-            val lessons: List<Lesson> = emptyList(),
-            val nextUpdate: Long = 0L
-        )
-
         private fun tickIntent(context: Context): PendingIntent {
             val i = Intent(context, ScheduleWidget::class.java).setAction(ACTION_TICK)
             return PendingIntent.getBroadcast(
@@ -147,11 +128,11 @@ open class ScheduleWidget : AppWidgetProvider() {
 
         fun updateAll(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
-            var state: State? = null
+            var state: LessonState? = null
             for (p in PROVS) {
                 val ids = mgr.getAppWidgetIds(ComponentName(context, p.cls))
                 for (id in ids) {
-                    val s = state ?: compute()
+                    val s = state ?: Status.compute()
                     state = s
                     val o = mgr.getAppWidgetOptions(id)
                     val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
@@ -185,166 +166,69 @@ open class ScheduleWidget : AppWidgetProvider() {
             }
         }
 
-        private fun lessonText(l: Lesson): String =
-            if (l.cab.isEmpty()) l.short else l.short + " (" + l.cab + ")"
-
         private fun fmt(min: Int): String = String.format("%02d:%02d", min / 60, min % 60)
 
-        private fun ringBitmap(frac: Float): Bitmap {
-            val size = 320
-            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-            val c = Canvas(bmp)
-            val stroke = 28f
-            val p = Paint(Paint.ANTI_ALIAS_FLAG)
-            p.style = Paint.Style.STROKE
-            p.strokeWidth = stroke
-            p.strokeCap = Paint.Cap.ROUND
-            val pad = stroke / 2f + 2f
-            val r = RectF(pad, pad, size - pad, size - pad)
-            p.color = Color.parseColor("#33FFFFFF")
-            c.drawArc(r, 0f, 360f, false, p)
-            p.color = BLUE
-            c.drawArc(r, -90f, 360f * frac, false, p)
-            return bmp
-        }
+        private fun fillRows(v: RemoteViews, s: LessonState, spec: Spec, scale: Float) {
+            val lessons = s.lessons
+            val start = if (spec.fullDay) 0 else s.upNext
+            val doneBefore = if (s.cur >= 0) s.cur else s.upNext
 
-        private fun fillRows(v: RemoteViews, lessons: List<Lesson>, cur: Int, rows: Int, start: Int, times: Boolean, scale: Float) {
-            for (k in 0 until rows) {
+            val title = when {
+                spec.fullDay -> "СЕГОДНЯ"
+                s.upNext >= lessons.size -> "ПОСЛЕДНИЙ УРОК"
+                else -> "ДАЛЬШЕ"
+            }
+            v.setTextViewText(R.id.tvListTitle, title)
+            v.setTextViewTextSize(R.id.tvListTitle, TypedValue.COMPLEX_UNIT_SP, 9f * scale)
+
+            for (k in 0 until spec.rows) {
                 val i = start + k
                 if (i >= lessons.size) {
                     v.setViewVisibility(BOX[k], View.GONE)
                     continue
                 }
                 val l = lessons[i]
-                val isCur = i == cur
+                val isCur = i == s.cur
+                val past = spec.fullDay && i < doneBefore
+                val nameColor = if (isCur) WHITE else if (past) W45 else W85
+                val dim = if (past) W45 else W60
                 v.setViewVisibility(BOX[k], View.VISIBLE)
-                v.setTextViewTextSize(NAME[k], TypedValue.COMPLEX_UNIT_SP, 11f * scale)
 
                 val sb = SpannableStringBuilder()
-                val num = (i + 1).toString() + ". "
+                val num = (i + 1).toString() + "  "
                 sb.append(num)
-                sb.setSpan(
-                    ForegroundColorSpan(if (isCur) BLUE else GRAY),
-                    0, num.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                val s = sb.length
+                sb.setSpan(ForegroundColorSpan(dim), 0, num.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                val a = sb.length
                 sb.append(l.short)
-                sb.setSpan(ForegroundColorSpan(if (isCur) BLUE else WHITE), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                sb.setSpan(StyleSpan(Typeface.BOLD), s, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.setSpan(ForegroundColorSpan(nameColor), a, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.setSpan(StyleSpan(Typeface.BOLD), a, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 if (l.cab.isNotEmpty()) {
-                    val c0 = sb.length
-                    sb.append(" (" + l.cab + ")")
-                    sb.setSpan(
-                        ForegroundColorSpan(if (isCur) BLUE else GRAY),
-                        c0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                    )
+                    val b = sb.length
+                    sb.append(" · " + l.cab)
+                    sb.setSpan(ForegroundColorSpan(dim), b, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 v.setTextViewText(NAME[k], sb)
+                v.setTextViewTextSize(NAME[k], TypedValue.COMPLEX_UNIT_SP, 11f * scale)
 
-                if (times) {
-                    val b = Schedule.bells[i]
-                    v.setTextViewText(TIME[k], fmt(b.first) + "–" + fmt(b.second))
-                    v.setTextColor(TIME[k], if (isCur) BLUE else GRAY)
+                if (spec.times) {
+                    val bell = Schedule.bells[i]
+                    v.setTextViewText(TIME[k], fmt(bell.first) + "–" + fmt(bell.second))
+                    v.setTextColor(TIME[k], if (isCur) WHITE else dim)
                     v.setTextViewTextSize(TIME[k], TypedValue.COMPLEX_UNIT_SP, 9f * scale)
                 }
             }
         }
 
-        /** Считает, что сейчас происходит и когда нужно обновиться в следующий раз. */
-        private fun compute(): State {
-            val now = Calendar.getInstance()
-            val nowMs = now.timeInMillis
-
-            val day = now.clone() as Calendar
-            day.set(Calendar.HOUR_OF_DAY, 0)
-            day.set(Calendar.MINUTE, 0)
-            day.set(Calendar.SECOND, 0)
-            day.set(Calendar.MILLISECOND, 0)
-            val dayStart = day.timeInMillis
-            day.add(Calendar.DAY_OF_MONTH, 1)
-            val nextMidnight = day.timeInMillis + 5000L
-            val ms = nowMs - dayStart
-            val nextMinute = (nowMs / MIN + 1) * MIN + 500L
-
-            val dow = now.get(Calendar.DAY_OF_WEEK)
-            val lessons = Schedule.week[dow] ?: emptyList()
-            if (lessons.isEmpty()) {
-                return State(ended = "Сегодня выходной!", nextUpdate = nextMidnight)
-            }
-
-            val n = lessons.size
-            fun st(i: Int): Long = Schedule.bells[i].first * MIN
-            fun en(i: Int): Long = Schedule.bells[i].second * MIN
-
-            if (ms >= en(n - 1)) {
-                return State(ended = "Уроки окончены, можно домой!", nextUpdate = nextMidnight)
-            }
-
-            var cur = -1
-            var anchor = 0
-            var status = ""
-            var statusShort = ""
-            var big = ""
-            var dayLine = DAYS[dow]
-            var remaining = 0L
-            var total = 1L
-            var nextText = ""
-            var nextUpdate = nextMinute
-
-            if (ms < st(0)) {
-                status = "ДО НАЧАЛА УРОКОВ"
-                statusShort = "ДО УРОКОВ"
-                big = "Скоро уроки"
-                remaining = st(0) - ms
-                total = 60 * MIN
-                nextText = lessonText(lessons[0])
-                if (remaining > 61 * MIN) {
-                    nextUpdate = minOf(nowMs + 30 * MIN, nowMs + remaining - 60 * MIN)
-                }
-            } else {
-                var idx = 0
-                var inBreak = false
-                for (i in 0 until n) {
-                    if (ms >= st(i) && ms < en(i)) {
-                        idx = i
-                        break
-                    }
-                    if (i < n - 1 && ms >= en(i) && ms < st(i + 1)) {
-                        idx = i
-                        inBreak = true
-                        break
-                    }
-                }
-                if (!inBreak) {
-                    cur = idx
-                    anchor = idx
-                    val l = lessons[idx]
-                    status = "СЕЙЧАС ИДЁТ УРОК " + (idx + 1)
-                    statusShort = "УРОК " + (idx + 1)
-                    big = l.full
-                    if (l.cab.isNotEmpty()) dayLine = dayLine + " · КАБ. " + l.cab
-                    remaining = en(idx) - ms
-                    total = en(idx) - st(idx)
-                    nextText = if (idx + 1 < n) lessonText(lessons[idx + 1]) else "домой!"
-                } else {
-                    anchor = idx + 1
-                    status = "ДО КОНЦА ПЕРЕМЕНЫ"
-                    statusShort = "ПЕРЕМЕНА"
-                    big = "Перемена"
-                    remaining = st(idx + 1) - ms
-                    total = st(idx + 1) - en(idx)
-                    nextText = lessonText(lessons[idx + 1])
-                }
-            }
-
-            return State(
-                null, dayLine, status, statusShort, big, nextText,
-                remaining, total, cur, anchor, lessons, nextUpdate
-            )
-        }
-
-        private fun bind(context: Context, spec: Spec, s: State, w: Int, h: Int): RemoteViews {
+        private fun bind(context: Context, spec: Spec, s: LessonState, w: Int, h: Int): RemoteViews {
             val v = RemoteViews(context.packageName, spec.layout)
+
+            val bg = when (s.kind) {
+                KIND_LESSON -> R.drawable.bg_lesson
+                KIND_BREAK -> R.drawable.bg_break
+                KIND_BEFORE -> R.drawable.bg_before
+                else -> R.drawable.bg_ended
+            }
+            v.setInt(R.id.root, "setBackgroundResource", bg)
 
             val ended = s.ended
             if (ended != null) {
@@ -356,79 +240,72 @@ open class ScheduleWidget : AppWidgetProvider() {
             v.setViewVisibility(R.id.content, View.VISIBLE)
             v.setViewVisibility(R.id.tvEnd, View.GONE)
 
-            if (spec.day) v.setTextViewText(R.id.tvDay, s.dayLine)
-            if (spec.status) v.setTextViewText(R.id.tvStatus, if (spec.shortStatus) s.statusShort else s.status)
-            if (spec.name) v.setTextViewText(R.id.tvName, s.big)
-            if (spec.next) v.setTextViewText(R.id.tvNext, s.nextText)
-
             // Масштаб от реального размера виджета на экране
             val scale = if (w > 0 && h > 0)
                 minOf(w.toFloat() / spec.dw, h.toFloat() / spec.dh).coerceIn(0.85f, 2.6f) else 1f
-            fun sz(id: Int, sp: Float) = v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp * scale)
-            if (spec.day) sz(R.id.tvDay, 10.5f)
-            if (spec.status) sz(R.id.tvStatus, 10.5f)
-            if (spec.next) {
-                sz(R.id.tvNext, 12.5f)
-                sz(R.id.tvLbl, 10f)
-            }
-            sz(R.id.tvMin, spec.ring * 0.36f)
-            sz(R.id.chrono, spec.ring * 0.27f)
-            sz(R.id.tvCap, spec.ring * 0.17f)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                v.setViewLayoutWidth(R.id.ringBox, spec.ring * scale, TypedValue.COMPLEX_UNIT_DIP)
-                v.setViewLayoutHeight(R.id.ringBox, spec.ring * scale, TypedValue.COMPLEX_UNIT_DIP)
-                if (spec.nameH > 0) {
-                    v.setViewLayoutHeight(R.id.tvName, spec.nameH * scale, TypedValue.COMPLEX_UNIT_DIP)
-                }
-            }
+            val sp = TypedValue.COMPLEX_UNIT_SP
 
-            v.setImageViewBitmap(
-                R.id.ring,
-                ringBitmap((s.remaining.toFloat() / s.total.toFloat()).coerceIn(0f, 1f))
-            )
-
-            var cap = "мин"
+            // Главное — время до конца урока / перемены
             if (s.remaining < MIN) {
-                cap = "сек"
-                v.setViewVisibility(R.id.tvMin, View.GONE)
+                v.setViewVisibility(R.id.tvHero, View.GONE)
+                v.setViewVisibility(R.id.tvUnit, View.GONE)
                 v.setViewVisibility(R.id.chrono, View.VISIBLE)
                 v.setChronometerCountDown(R.id.chrono, true)
                 v.setChronometer(R.id.chrono, SystemClock.elapsedRealtime() + s.remaining, null, true)
             } else {
                 v.setChronometer(R.id.chrono, SystemClock.elapsedRealtime(), null, false)
                 v.setViewVisibility(R.id.chrono, View.GONE)
-                v.setViewVisibility(R.id.tvMin, View.VISIBLE)
-                val mins = (s.remaining + MIN - 1) / MIN
-                if (mins >= 100) {
-                    cap = "ч"
-                    v.setTextViewText(R.id.tvMin, ((mins + 59) / 60).toString())
-                } else {
-                    v.setTextViewText(R.id.tvMin, mins.toString())
-                }
+                v.setViewVisibility(R.id.tvHero, View.VISIBLE)
+                v.setViewVisibility(R.id.tvUnit, View.VISIBLE)
+                v.setTextViewText(R.id.tvHero, Status.heroValue(s.remaining))
+                v.setTextViewText(R.id.tvUnit, Status.heroUnit(s.remaining))
             }
-            v.setTextViewText(R.id.tvCap, cap)
+            v.setTextViewTextSize(R.id.tvHero, sp, spec.hero * scale)
+            v.setTextViewTextSize(R.id.tvUnit, sp, spec.hero * 0.4f * scale)
+            v.setTextViewTextSize(R.id.chrono, sp, spec.hero * 0.8f * scale)
 
-            if (spec.rows > 0) {
-                val start = s.anchor.coerceAtMost(s.lessons.size - spec.rows).coerceAtLeast(0)
-                fillRows(v, s.lessons, s.cur, spec.rows, start, spec.times, scale)
+            if (spec.label) {
+                v.setTextViewText(R.id.tvLabel, if (spec.shortLabel) s.labelShort else s.label)
+                v.setTextViewTextSize(R.id.tvLabel, sp, 9.5f * scale)
             }
+            if (spec.name) {
+                val sb = SpannableStringBuilder()
+                sb.append(if (spec.nameShort) s.nameShort else s.name)
+                if (!spec.nameShort && s.cab.isNotEmpty()) {
+                    val a = sb.length
+                    sb.append("  каб. " + s.cab)
+                    sb.setSpan(ForegroundColorSpan(W70), a, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(RelativeSizeSpan(0.75f), a, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                v.setTextViewText(R.id.tvName, sb)
+                v.setTextViewTextSize(R.id.tvName, sp, spec.nameSp * scale)
+            }
+            if (spec.sub) {
+                v.setTextViewText(R.id.tvSub, s.sub)
+                v.setTextViewTextSize(R.id.tvSub, sp, 10.5f * scale)
+            }
+            if (spec.bar) {
+                val frac = (s.remaining.toFloat() / s.total.toFloat()).coerceIn(0f, 1f)
+                v.setProgressBar(R.id.pb, 1000, (frac * 1000).toInt(), false)
+            }
+            if (spec.rows > 0) fillRows(v, s, spec, scale)
             return v
         }
     }
 }
 
-class Widget2x1 : ScheduleWidget()
-class Widget4x1 : ScheduleWidget()
-class Widget2x2 : ScheduleWidget()
-class Widget4x2 : ScheduleWidget()
-class Widget3x3 : ScheduleWidget()
-class Widget4x4 : ScheduleWidget()
 class Widget1x1 : ScheduleWidget()
 class Widget1x2 : ScheduleWidget()
 class Widget1x3 : ScheduleWidget()
 class Widget1x4 : ScheduleWidget()
+class Widget2x1 : ScheduleWidget()
+class Widget2x2 : ScheduleWidget()
 class Widget2x3 : ScheduleWidget()
 class Widget2x4 : ScheduleWidget()
 class Widget3x1 : ScheduleWidget()
 class Widget3x2 : ScheduleWidget()
+class Widget3x3 : ScheduleWidget()
 class Widget3x4 : ScheduleWidget()
+class Widget4x1 : ScheduleWidget()
+class Widget4x2 : ScheduleWidget()
+class Widget4x4 : ScheduleWidget()
