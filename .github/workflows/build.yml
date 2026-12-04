@@ -1,7 +1,10 @@
 name: Build APK
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,7 +17,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - run: gradle assembleDebug --no-daemon
+      - name: Build
+        shell: bash
+        run: gradle assembleDebug --no-daemon 2>&1 | tee build.log
+      - name: Save log to branch logs
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/keep
+          cp build.log /tmp/keep/build.log || echo "no log" > /tmp/keep/build.log
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git checkout --orphan logs
+          git rm -rf . > /dev/null 2>&1 || true
+          cp /tmp/keep/build.log build.log
+          git add build.log
+          git commit -m "build log" > /dev/null
+          git push -f origin logs
       - uses: actions/upload-artifact@v4
         with:
           name: schedule-apk
