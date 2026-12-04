@@ -37,4 +37,19 @@ object DayBar {
         }
         return bmp
     }
+
+    /** Тонкая полоска «сколько осталось»: фон + заполненная часть цветом акцента. */
+    fun bar(frac: Float, w: Int, h: Int, accent: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val r = h / 2f
+        p.color = Color.parseColor("#40FFFFFF")
+        c.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, p)
+        if (frac > 0f) {
+            p.color = accent
+            c.drawRoundRect(RectF(0f, 0f, maxOf(w * frac, h.toFloat()), h.toFloat()), r, r, p)
+        }
+        return bmp
+    }
 }

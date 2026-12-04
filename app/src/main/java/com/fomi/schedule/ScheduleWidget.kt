@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
-import android.content.res.ColorStateList
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -295,10 +294,7 @@ open class ScheduleWidget : AppWidgetProvider() {
             }
             if (spec.bar) {
                 val frac = (s.remaining.toFloat() / s.total.toFloat()).coerceIn(0f, 1f)
-                v.setProgressBar(R.id.pb, 1000, (frac * 1000).toInt(), false)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    v.setProgressTintList(R.id.pb, ColorStateList.valueOf(accent(s.kind)))
-                }
+                v.setImageViewBitmap(R.id.pb, DayBar.bar(frac, 400, 20, accent(s.kind)))
             }
             if (spec.rows > 0) fillRows(v, s, spec, scale, accent(s.kind))
             if (spec.dayBar) {
